@@ -100,10 +100,10 @@ Regular charger requests use the most recent observation and start a fetch only 
 
 ## Troubleshooting
 
-If a charger shows `UNKNOWN`, check whether EVC-net reports the same status. Open the public charge point page with the charger's `qr_code`:
+If a charger shows `UNKNOWN`, check whether EVC-net reports the same status. Open the charger's public page with its `qr_code`; this is the same link as the QR code on the charger:
 
 ```
-https://directpayment.evc-net.com/charge-points/location-overview?qr=<qr_code>
+https://www.tnm.io/<qr_code>
 ```
 
-For example, `https://directpayment.evc-net.com/charge-points/location-overview?qr=09140546`. If that page also shows `UNKNOWN`, the status comes from EVC-net and not from this API.
+For example, `https://www.tnm.io/09140546`. If that page also shows `UNKNOWN`, the status comes from EVC-net and not from this API. Use this link rather than the page it redirects to: opened directly, the EVC-net page redirects to a welcome screen.
