@@ -97,3 +97,13 @@ The API preserves EVC-net's source status values. Its timestamps record when thi
 The API polls automatically while it is running, so history can grow even without visitors. The schedule in `config.json` uses the Europe/Amsterdam time zone: weekdays 07:00-10:00 every 5 minutes, 10:00-18:00 every 15 minutes, and 18:00-07:00 every hour. Weekends use an hourly interval. The `polling_schedule` entries define the start hour and interval in seconds; `weekend_interval_seconds` controls weekends. A schedule entry must start at hour 0, entries must be ordered, and no interval may be shorter than 5 minutes.
 
 Regular charger requests use the most recent observation and start a fetch only when due. They wait for an in-progress fetch, and up to four upstream charger requests can run concurrently. The Live action bypasses the schedule and counts toward its separate daily limit. Scheduled and request-triggered fetches share per-charger deadlines, so they do not duplicate a due refresh. With ten chargers, the automatic schedule makes about 810 location requests per day; the 20 allowed full Live refreshes can add up to 200, plus login requests. Restarts and configuration reloads can add requests. SQLite data is stored in `status.sqlite3` by default; set `STATUS_DB_PATH` to use another path. Run a single API process to keep the in-memory polling limit and Live budget predictable.
+
+## Troubleshooting
+
+If a charger shows `UNKNOWN`, check whether EVC-net reports the same status. Open the public charge point page with the charger's `qr_code`:
+
+```
+https://directpayment.evc-net.com/charge-points/location-overview?qr=<qr_code>
+```
+
+For example, `https://directpayment.evc-net.com/charge-points/location-overview?qr=09140546`. If that page also shows `UNKNOWN`, the status comes from EVC-net and not from this API.
