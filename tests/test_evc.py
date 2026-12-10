@@ -375,3 +375,42 @@ class ChargerStatusTest(unittest.TestCase):
                 self.assertEqual(history[1]["until"], history[0]["since"])
                 self.assertIsNone(history[0]["until"])
                 self.assertEqual(len(app.charger_history("A", 1)["history"]), 1)
+
+
+class MalformedResponseTest(unittest.TestCase):
+    def test_malformed_location_does_not_block_other_chargers(self):
+        def location(code):
+            if code == "A":
+                return {"evses": ["not-a-dict", {"evseId": "A1", "status": "AVAILABLE"}]}
+            if code == "B":
+                return {"evses": None}
+            raise TypeError("unexpected payload")
+
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            app, "DB_PATH", Path(directory) / "status.sqlite3"
+        ), patch.object(app, "config", {
+            "poll_interval_seconds": 60,
+            "chargers": [{"qr_code": "A"}, {"qr_code": "B"}, {"qr_code": "C"}],
+        }), patch.object(app, "next_poll", {}), patch.object(
+            app, "errors", {}
+        ), patch.object(app.client, "location", side_effect=location):
+            result = {item["qr_code"]: item for item in app.chargers()["chargers"]}
+
+        self.assertEqual(result["A"]["evses"][0]["evseId"], "A1")
+        self.assertEqual(result["B"]["evses"], [])
+        self.assertEqual(result["C"]["error"], "TypeError")
+
+    def test_non_object_payload_is_rejected(self):
+        client = app.EVCClient()
+        client.api_key = "key"
+
+        class FakeResponse:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return ["unexpected"]
+
+        with patch.object(app.requests, "post", return_value=FakeResponse()):
+            with self.assertRaises(RuntimeError):
+                client.request("user/guestLogin", {})

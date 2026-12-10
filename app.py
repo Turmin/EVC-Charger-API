@@ -112,7 +112,7 @@ class EVCClient:
         )
         response.raise_for_status()
         payload = response.json()
-        if payload.get("status") != "valid":
+        if not isinstance(payload, dict) or payload.get("status") != "valid":
             raise RuntimeError("EVC-net rejected the request")
         return payload["data"]
 
@@ -296,7 +296,9 @@ def poll(qr_code=None, force=False):
                     observed_at = now_iso()
                     db = database()
                     try:
-                        for evse in location.get("evses", []):
+                        for evse in location.get("evses") or []:
+                            if not isinstance(evse, dict):
+                                continue
                             evse_id, status = evse.get("evseId"), evse.get("status")
                             if not evse_id or not status:
                                 continue
@@ -322,7 +324,7 @@ def poll(qr_code=None, force=False):
                     finally:
                         db.close()
                     errors.pop(code, None)
-                except (requests.RequestException, ValueError, KeyError,
+                except (requests.RequestException, ValueError, KeyError, TypeError,
                         RuntimeError, sqlite3.Error) as exc:
                     errors[code] = type(exc).__name__
 
